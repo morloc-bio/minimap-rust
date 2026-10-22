@@ -1,0 +1,5 @@
+--' The minimap test suite against minimap-rust
+module test-minimap-rust (test)
+
+import minimap.test (test)
+import minimap-rust

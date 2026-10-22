@@ -1,0 +1,13 @@
+name: minimap-rust
+version: 0.1.0
+homepage: null
+synopsis: Rust implementation of minimap, over minimap2's C library
+description: minimap2 2.30 in process through the minimap2 crate (minimap2-sys builds the C library).
+category: bioinformatics
+license: MIT
+author: "Zebulun Arendsee"
+maintainer: "z@morloc.io"
+github: null
+bug-reports: null
+rust-deps:
+  minimap2: "=0.1.31"
