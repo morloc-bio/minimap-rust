@@ -1,5 +1,6 @@
 --' The minimap test suite against minimap-rust
 module test-minimap-rust (test)
 
-import minimap.test (test)
-import minimap-rust
+import bio/minimap.test (test)
+import bio/minimap-rust
+import bio/convert-rust

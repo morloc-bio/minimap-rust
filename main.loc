@@ -1,8 +1,8 @@
 --' Rust implementation of the minimap module
 module minimap-rust (*)
 
-import minimap
-import bio-rust
+import bio/minimap
+import bio/bio-rust
 
 record Rust => MinimapOpts = "MinimapOptsRs"
 record Rust => MinimapIndex = "MinimapIndexHandle"
@@ -18,9 +18,9 @@ source Rust from "minimap.rs"
   )
 
 -- Each takes `bioRustAnchor 0` so that bio-rust's types are compiled in.
-alignReadsWith :: Int -> MinimapIndex -> [FastqEntry] -> [[MinimapHit]]
+alignReadsWith :: Int -> MinimapIndex -> [SeqRead] -> [[MinimapHit]]
 alignPairsWith :: Int -> MinimapIndex -> [ReadPair] -> [([MinimapHit], [MinimapHit])]
-pafTextWith :: Int -> MinimapIndex -> [FastqEntry] -> [[MinimapHit]] -> Str
+pafTextWith :: Int -> MinimapIndex -> [SeqRead] -> [[MinimapHit]] -> Str
 pafTextPairsWith :: Int -> MinimapIndex -> [ReadPair] -> [([MinimapHit], [MinimapHit])] -> Str
 
 alignReads i xs = alignReadsWith (bioRustAnchor 0) i xs

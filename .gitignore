@@ -1,1 +1,6 @@
 *-build/
+*.out
+*.log
+/test
+/minimap-rel.mmi
+/test-tmp/

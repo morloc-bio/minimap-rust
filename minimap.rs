@@ -93,7 +93,10 @@ pub fn minimap_build_index(o: &MinimapOptsRs, fasta: &String, out: &String) -> S
     minimap_builder(&o.preset, o.threads)
         .with_index(fasta, Some(out.as_str()))
         .unwrap_or_else(|e| panic!("buildMinimapIndex: cannot index {}: {}", fasta, e));
-    out.clone()
+    std::path::absolute(out)
+        .unwrap_or_else(|e| panic!("buildMinimapIndex: cannot make {} absolute: {}", out, e))
+        .to_string_lossy()
+        .into_owned()
 }
 
 #[derive(Clone, Debug, Default)]
@@ -156,35 +159,35 @@ fn minimap_of(h: &MinimapIndexHandle) -> &'static MinimapAligner {
     minimap_get(&h.path, &h.preset, 0)
 }
 
-pub fn minimap_align_reads(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<BioFastqEntry>) -> Vec<Vec<MinimapHit>> {
+pub fn minimap_align_reads(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<BioSeqRead>) -> Vec<Vec<MinimapHit>> {
     let a = minimap_of(h);
     xs.iter()
         .map(|r| {
             if r.bases.bases.is_empty() {
                 return Vec::new();
             }
-            let ms = a.map(&r.bases.bases, false, false, None, None, None).unwrap_or_else(|e| panic!("alignReads: '{}': {}", r.header, e));
+            let ms = a.map(&r.bases.bases, false, false, None, None, None).unwrap_or_else(|e| panic!("alignReads: '{}': {}", r.ann, e));
             ms.iter().map(minimap_hit).collect()
         })
         .collect()
 }
 
-pub fn minimap_align_pairs(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<(BioFastqEntry, BioFastqEntry)>) -> Vec<(Vec<MinimapHit>, Vec<MinimapHit>)> {
+pub fn minimap_align_pairs(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<(BioSeqRead, BioSeqRead)>) -> Vec<(Vec<MinimapHit>, Vec<MinimapHit>)> {
     let a = minimap_of(h);
     xs.iter()
         .map(|(r1, r2)| {
             if r1.bases.bases.is_empty() || r2.bases.bases.is_empty() {
-                panic!("alignPairs: '{}': a mate is empty", r1.header);
+                panic!("alignPairs: '{}': a mate is empty", r1.ann);
             }
             let (m1, m2) = a
                 .map_pair(&r1.bases.bases, &r2.bases.bases, false, false, None, None, None)
-                .unwrap_or_else(|e| panic!("alignPairs: '{}': {}", r1.header, e));
+                .unwrap_or_else(|e| panic!("alignPairs: '{}': {}", r1.ann, e));
             (m1.iter().map(minimap_hit).collect(), m2.iter().map(minimap_hit).collect())
         })
         .collect()
 }
 
-pub fn minimap_paf_text(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<BioFastqEntry>, hits: &Vec<Vec<MinimapHit>>) -> String {
+pub fn minimap_paf_text(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<BioSeqRead>, hits: &Vec<Vec<MinimapHit>>) -> String {
     if xs.len() != hits.len() {
         panic!("pafText: {} reads but {} alignment lists", xs.len(), hits.len());
     }
@@ -195,7 +198,7 @@ pub fn minimap_paf_text(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<BioFastqE
     s
 }
 
-pub fn minimap_paf_text_pairs(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<(BioFastqEntry, BioFastqEntry)>, hits: &Vec<(Vec<MinimapHit>, Vec<MinimapHit>)>) -> String {
+pub fn minimap_paf_text_pairs(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<(BioSeqRead, BioSeqRead)>, hits: &Vec<(Vec<MinimapHit>, Vec<MinimapHit>)>) -> String {
     if xs.len() != hits.len() {
         panic!("pafTextPairs: {} pairs but {} alignment lists", xs.len(), hits.len());
     }
@@ -207,8 +210,8 @@ pub fn minimap_paf_text_pairs(_anchor: i64, h: &MinimapIndexHandle, xs: &Vec<(Bi
     s
 }
 
-fn minimap_name(r: &BioFastqEntry) -> &str {
-    r.header.split(|c: char| c == ' ' || c == '\t').next().unwrap_or("")
+fn minimap_name(r: &BioSeqRead) -> &str {
+    r.ann.split(|c: char| c == ' ' || c == '\t').next().unwrap_or("")
 }
 
 fn minimap_paf_lines(s: &mut String, h: &MinimapIndexHandle, name: &str, qlen: usize, hs: &[MinimapHit]) {
